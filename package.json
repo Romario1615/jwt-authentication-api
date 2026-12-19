@@ -1,0 +1,29 @@
+{
+  "name": "jwt-authentication-api",
+  "version": "1.0.0",
+  "description": "API REST de estudiantes ESPE protegida con JWT y con registro de eventos en Winston.",
+  "main": "app.js",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env app.js",
+    "test": "node postman/probar.js",
+    "token:expirado": "node --env-file-if-exists=.env scripts/token-expirado.js",
+    "leer:logs": "node utils/logReader.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "engines": {
+    "node": "24.x"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "morgan": "^1.12.1",
+    "winston": "^3.19.0",
+    "winston-daily-rotate-file": "^5.0.0"
+  },
+  "devDependencies": {
+    "newman": "^6.2.3"
+  }
+}

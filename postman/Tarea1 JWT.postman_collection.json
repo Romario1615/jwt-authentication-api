@@ -1,0 +1,751 @@
+{
+  "info": {
+    "name": "Tarea 1 · JWT",
+    "description": "API Bitácora ESPE protegida con JWT. Ejecutar las carpetas en orden: el login guarda el token en la variable de colección \"token\". La variable \"tokenExpirado\" se obtiene con \"npm.cmd run token:expirado\" (npm test la genera sola).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "tokenExpirado",
+      "value": ""
+    },
+    {
+      "key": "tokenAlterado",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Autenticación",
+      "description": "POST /login con credenciales correctas, incorrectas e incompletas.",
+      "item": [
+        {
+          "name": "Login correcto (guarda el token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+                  "const cuerpo = pm.response.json();",
+                  "pm.test('Devuelve un JWT de tres partes', () => {",
+                  "  pm.expect(cuerpo.token).to.be.a('string');",
+                  "  pm.expect(cuerpo.token.split('.')).to.have.lengthOf(3);",
+                  "});",
+                  "pm.test('Tipo Bearer y expiraEn 900 s', () => {",
+                  "  pm.expect(cuerpo.tipo).to.eql('Bearer');",
+                  "  pm.expect(cuerpo.expiraEn).to.eql(900);",
+                  "});",
+                  "pm.test('La respuesta no incluye la contraseña', () => pm.expect(pm.response.text()).to.not.include('Espe2026'));",
+                  "pm.collectionVariables.set('token', cuerpo.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "description": "Devuelve un JWT HS256 válido por 15 minutos y lo guarda en la variable de colección \"token\".",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuario\": \"L00412345\",\n  \"password\": \"Espe2026*\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Contraseña incorrecta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Mensaje genérico', () => pm.expect(pm.response.json().mensaje).to.eql('Credenciales incorrectas'));",
+                  "pm.test('No entrega token', () => pm.expect(pm.response.json()).to.not.have.property('token'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuario\": \"L00412345\",\n  \"password\": \"clave-equivocada\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Usuario inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Mismo mensaje que con la contraseña incorrecta', () => pm.expect(pm.response.json().mensaje).to.eql('Credenciales incorrectas'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuario\": \"L00000000\",\n  \"password\": \"Espe2026*\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Campos faltantes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Mensaje de campos obligatorios', () => pm.expect(pm.response.json().mensaje).to.eql('Usuario y contraseña son obligatorios'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuario\": \"L00412345\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Endpoint protegido",
+      "description": "GET /users exige Authorization: Bearer <token>. Cada error de autenticación responde 401 con su código.",
+      "item": [
+        {
+          "name": "Ruta pública sin token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Lista las rutas protegidas', () => pm.expect(pm.response.json().protegidas).to.include('GET /users'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": []
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "GET /users sin token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Cabecera WWW-Authenticate: Bearer', () => pm.expect(pm.response.headers.get('WWW-Authenticate')).to.eql('Bearer'));",
+                  "pm.test('Código TOKEN_AUSENTE', () => pm.expect(pm.response.json().codigo).to.eql('TOKEN_AUSENTE'));",
+                  "pm.test('Incluye un mensaje', () => pm.expect(pm.response.json().mensaje).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "GET /users con cabecera malformada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Cabecera WWW-Authenticate: Bearer', () => pm.expect(pm.response.headers.get('WWW-Authenticate')).to.eql('Bearer'));",
+                  "pm.test('Código TOKEN_MALFORMADO', () => pm.expect(pm.response.json().codigo).to.eql('TOKEN_MALFORMADO'));",
+                  "pm.test('Incluye un mensaje', () => pm.expect(pm.response.json().mensaje).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token abc"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "GET /users con firma alterada",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Cambia el último carácter de la firma por otro que altera sus bits significativos.",
+                  "const alfabeto = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';",
+                  "const token = pm.collectionVariables.get('token');",
+                  "const ultimo = token.slice(-1);",
+                  "const reemplazo = alfabeto[alfabeto.indexOf(ultimo) ^ 32];",
+                  "pm.collectionVariables.set('tokenAlterado', token.slice(0, -1) + reemplazo);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Cabecera WWW-Authenticate: Bearer', () => pm.expect(pm.response.headers.get('WWW-Authenticate')).to.eql('Bearer'));",
+                  "pm.test('Código TOKEN_INVALIDO', () => pm.expect(pm.response.json().codigo).to.eql('TOKEN_INVALIDO'));",
+                  "pm.test('Incluye un mensaje', () => pm.expect(pm.response.json().mensaje).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "description": "El script previo cambia el último carácter de la firma del token guardado.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAlterado}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /users con token vencido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Cabecera WWW-Authenticate: Bearer', () => pm.expect(pm.response.headers.get('WWW-Authenticate')).to.eql('Bearer'));",
+                  "pm.test('Código TOKEN_EXPIRADO', () => pm.expect(pm.response.json().codigo).to.eql('TOKEN_EXPIRADO'));",
+                  "pm.test('Incluye un mensaje', () => pm.expect(pm.response.json().mensaje).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "description": "En Postman Desktop, pega en la variable \"tokenExpirado\" la salida de \"npm.cmd run token:expirado\".",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenExpirado}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /users con token válido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Devuelve los 5 estudiantes', () => pm.expect(pm.response.json()).to.be.an('array').with.lengthOf(5));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /users/3 con token válido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Estudiante con ID 3', () => {",
+                  "  const estudiante = pm.response.json();",
+                  "  pm.expect(estudiante.id).to.eql(3);",
+                  "  pm.expect(estudiante.nombre).to.eql('Daniela Sofía Cevallos');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users/3",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "3"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /perfil con token válido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+                  "const perfil = pm.response.json();",
+                  "pm.test('Datos del usuario del token', () => {",
+                  "  pm.expect(perfil.sub).to.eql('L00412345');",
+                  "  pm.expect(perfil.nombre).to.eql('Romario Alban');",
+                  "  pm.expect(perfil.rol).to.eql('estudiante');",
+                  "});",
+                  "pm.test('Vigencia de 15 minutos', () => {",
+                  "  pm.expect(Date.parse(perfil.expira) - Date.parse(perfil.emitido)).to.eql(900000);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/perfil",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "perfil"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Análisis del token",
+      "description": "Decodifica el header y el payload del token guardado y los compara con /perfil.",
+      "item": [
+        {
+          "name": "Decodificar header y payload",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const cripto = require('crypto-js');",
+                  "// Segmento base64url -> objeto JSON (texto UTF-8).",
+                  "function decodificar(segmento) {",
+                  "  const base64 = segmento.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(segmento.length / 4) * 4, '=');",
+                  "  return JSON.parse(cripto.enc.Base64.parse(base64).toString(cripto.enc.Utf8));",
+                  "}",
+                  "",
+                  "const [h, p, firma] = pm.collectionVariables.get('token').split('.');",
+                  "const header = decodificar(h);",
+                  "const payload = decodificar(p);",
+                  "console.log('Header:', JSON.stringify(header));",
+                  "console.log('Payload:', JSON.stringify(payload));",
+                  "",
+                  "pm.test('Header: alg HS256 y typ JWT', () => {",
+                  "  pm.expect(header.alg).to.eql('HS256');",
+                  "  pm.expect(header.typ).to.eql('JWT');",
+                  "});",
+                  "pm.test('Payload: sub, rol e iss', () => {",
+                  "  pm.expect(payload.sub).to.eql('L00412345');",
+                  "  pm.expect(payload.rol).to.eql('estudiante');",
+                  "  pm.expect(payload.iss).to.eql('bitacora-espe');",
+                  "});",
+                  "pm.test('Payload: exp - iat = 900 s', () => pm.expect(payload.exp - payload.iat).to.eql(900));",
+                  "pm.test('Payload sin datos sensibles', () => pm.expect(Object.keys(payload)).to.have.members(['sub', 'nombre', 'rol', 'iat', 'exp', 'iss']));",
+                  "pm.test('Firma HMAC-SHA256: 32 bytes en base64url (43 caracteres)', () => pm.expect(firma).to.match(/^[A-Za-z0-9_-]{43}$/));",
+                  "pm.test('El servidor confirma las mismas fechas', () => {",
+                  "  const perfil = pm.response.json();",
+                  "  pm.expect(Date.parse(perfil.emitido) / 1000).to.eql(payload.iat);",
+                  "  pm.expect(Date.parse(perfil.expira) / 1000).to.eql(payload.exp);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/perfil",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "perfil"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Registro",
+      "description": "La bitácora también está protegida y refleja los accesos rechazados.",
+      "item": [
+        {
+          "name": "Resumen de logs sin token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Cabecera WWW-Authenticate: Bearer', () => pm.expect(pm.response.headers.get('WWW-Authenticate')).to.eql('Bearer'));",
+                  "pm.test('Código TOKEN_AUSENTE', () => pm.expect(pm.response.json().codigo).to.eql('TOKEN_AUSENTE'));",
+                  "pm.test('Incluye un mensaje', () => pm.expect(pm.response.json().mensaje).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/logs/resumen",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "logs",
+                "resumen"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Resumen de logs con token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+                  "const resumen = pm.response.json();",
+                  "pm.test('Contiene WARN por los accesos rechazados', () => pm.expect(resumen.WARN).to.be.at.least(6));",
+                  "pm.test('Contiene INFO por los accesos correctos', () => pm.expect(resumen.INFO).to.be.above(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/logs/resumen",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "logs",
+                "resumen"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Archivo de log del usuario del token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Archivo propio de L00412345 con eventos INFO', () => {",
+                  "  const datos = pm.response.json();",
+                  "  pm.expect(datos.archivo).to.match(/^usuarios\\/L00412345-\\d{4}-\\d{2}-\\d{2}\\.log$/);",
+                  "  pm.expect(datos.niveles.INFO).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/logs/usuario/L00412345",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "logs",
+                "usuario",
+                "L00412345"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
